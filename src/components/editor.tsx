@@ -11,7 +11,7 @@ export default function CodeEditor({ value, onChange }: CodeEditorProps) {
   return (
     <Editor
       height="100%"
-      language="html"
+      language="typescript"
       theme={'vs-dark'}
       value={value}
       onChange={onChange}

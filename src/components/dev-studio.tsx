@@ -199,17 +199,6 @@ export default function DevStudio() {
 
   return (
     <div className="flex flex-col h-full bg-[#0d1117] text-gray-300 font-sans">
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-gray-800 px-4 bg-[#161b22]">
-        <div className="flex items-center gap-4">
-            <Bot className="h-6 w-6 text-purple-400" />
-            <h1 className="text-lg font-semibold">Local AI Dev Studio</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost"><Home className="h-4 w-4 mr-2" /> Home</Button>
-          <Button variant="ghost" className="bg-gray-700"><Code className="h-4 w-4 mr-2" /> Code</Button>
-        </div>
-      </header>
-
       <div className="flex-1 grid grid-cols-[auto_1fr_auto] min-h-0">
         <aside className="w-64 flex flex-col border-r border-gray-800 p-2 bg-[#161b22]">
           <div className="p-2 space-y-2">
@@ -297,7 +286,7 @@ export default function DevStudio() {
                         <CardContent className="w-full h-full p-0">
                             <iframe
                                 key={previewKey}
-                                srcDoc={code}
+                                srcDoc={`<html><head><script src="https://cdn.tailwindcss.com"></script></head><body>${code}</body></html>`}
                                 title="App Preview"
                                 className="w-full h-full bg-white"
                                 sandbox="allow-scripts allow-same-origin"
