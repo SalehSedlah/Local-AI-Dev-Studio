@@ -1,0 +1,139 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { Bot, Code, Eye, Loader, Save, Sparkles } from 'lucide-react';
+import dynamic from 'next/dynamic';
+
+import { handleGenerateCode } from '@/app/actions';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+
+const Editor = dynamic(() => import('@/components/editor'), { ssr: false });
+
+const defaultCode = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-white flex items-center justify-center h-screen text-gray-800">
+  <div class="text-center p-8">
+    <h1 class="text-5xl font-extrabold text-blue-600 mb-4">Hello, Dev!</h1>
+    <p class="text-xl text-gray-600">This is your live preview. Code on the left, see results here.</p>
+  </div>
+</body>
+</html>`;
+
+export default function DevStudio() {
+  const [code, setCode] = useState<string>(defaultCode);
+  const [prompt, setPrompt] = useState<string>('');
+  const [previewKey, setPreviewKey] = useState<number>(0);
+  const [isPending, startTransition] = useTransition();
+  const { toast } = useToast();
+
+  const onGenerateCode = () => {
+    startTransition(async () => {
+      const result = await handleGenerateCode(prompt);
+      setCode(result);
+      toast({
+        title: "Code Generated!",
+        description: "The AI has generated new code in the editor.",
+      });
+      setPreviewKey(prev => prev + 1);
+    });
+  };
+
+  const onSaveProject = () => {
+    toast({
+      title: "Project Saved!",
+      description: "Your project has been saved locally (simulated).",
+    });
+  };
+  
+  const onUpdatePreview = () => {
+    setPreviewKey(prev => prev + 1);
+     toast({
+        title: "Preview Updated!",
+        description: "The preview has been refreshed with the latest code.",
+      });
+  }
+
+  return (
+    <div className="flex flex-col h-screen bg-muted/40">
+      <header className="flex h-16 shrink-0 items-center justify-between border-b bg-background px-4 sm:px-6">
+        <div className="flex items-center gap-2">
+          <Bot className="h-6 w-6 text-primary" />
+          <h1 className="text-lg font-semibold">Local AI Dev Studio</h1>
+        </div>
+        <div className="flex items-center gap-2">
+           <Button variant="outline" size="sm" onClick={onUpdatePreview}>
+            <Eye />
+            Update Preview
+          </Button>
+          <Button size="sm" onClick={onSaveProject}>
+            <Save />
+            Save Project
+          </Button>
+        </div>
+      </header>
+      <main className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+        <Card className="flex flex-col">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Code /> Editor</CardTitle>
+          </CardHeader>
+          <CardContent className="flex-1 flex flex-col min-h-0">
+            <div className="border rounded-md flex-1 relative">
+              <Editor value={code} onChange={(value) => setCode(value || '')} />
+            </div>
+          </CardContent>
+          <Separator className="my-4" />
+          <CardFooter className="flex flex-col items-start gap-4">
+            <div className="w-full">
+              <Label htmlFor="ai-prompt" className="flex items-center gap-2 mb-2 font-semibold">
+                <Sparkles className="text-accent h-5 w-5" />
+                AI Code Assistant
+              </Label>
+              <Textarea
+                id="ai-prompt"
+                placeholder="e.g., 'a pricing page with three tiers using tailwind'"
+                className="font-code"
+                rows={3}
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+              />
+            </div>
+            <Button onClick={onGenerateCode} disabled={isPending || !prompt} className="w-full">
+              {isPending ? (
+                <Loader className="animate-spin" />
+              ) : (
+                <Sparkles />
+              )}
+              Generate Code
+            </Button>
+          </CardFooter>
+        </Card>
+        <Card className="flex flex-col">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Eye /> Preview</CardTitle>
+            <CardDescription>A live preview of your code.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex-1">
+            <iframe
+              key={previewKey}
+              srcDoc={code}
+              title="App Preview"
+              className="w-full h-full border rounded-md bg-white"
+              sandbox="allow-scripts allow-same-origin"
+            />
+          </CardContent>
+        </Card>
+      </main>
+    </div>
+  );
+}
