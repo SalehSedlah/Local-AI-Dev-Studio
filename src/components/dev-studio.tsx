@@ -4,6 +4,8 @@
 import { useState, useTransition, useRef, useEffect } from 'react';
 import { Bot, Code, Download, Eye, FilePlus, Flame, Laptop, Loader, Save, Sparkles, Upload, PanelLeft, Play, Sun, Moon, GitFork, Star, Bell } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import JSZip from 'jszip';
+import { saveAs } from 'file-saver';
 
 import { handleGenerateCode } from '@/app/actions';
 import { Button } from '@/components/ui/button';
@@ -162,6 +164,20 @@ export default function DevStudio() {
       event.target.value = '';
     }
   };
+  
+  const handleDownloadProject = () => {
+    const zip = new JSZip();
+    files.forEach(file => {
+      zip.file(file.name, file.content);
+    });
+    zip.generateAsync({ type: "blob" }).then(content => {
+      saveAs(content, "dev-studio-project.zip");
+      toast({
+        title: "Project Downloading!",
+        description: "Your project is being downloaded as a zip file.",
+      });
+    });
+  };
 
   return (
     <div className="flex flex-col h-screen bg-[#0d1117] text-gray-300 font-sans">
@@ -176,6 +192,7 @@ export default function DevStudio() {
         </div>
         <div className="flex items-center gap-2">
            <Button variant="ghost" size="sm" onClick={onSaveAll}>Save All</Button>
+           <Button variant="outline" size="sm" className="bg-gray-800 border-gray-700 hover:bg-gray-700" onClick={handleDownloadProject}><Download className="h-4 w-4 mr-2" />Download</Button>
            <Button className="bg-purple-600 hover:bg-purple-700 text-white" onClick={onUpdatePreview}><Play className="h-4 w-4 mr-2" />Run</Button>
            <Separator orientation="vertical" className="h-6 bg-gray-700" />
            <Button variant="ghost" size="sm" onClick={() => toast({ title: 'Coming Soon!', description: 'Deployment feature is under development.' })}>Deploy</Button>
