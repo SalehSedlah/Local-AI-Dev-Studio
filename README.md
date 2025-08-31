@@ -1,5 +1,5 @@
-# Firebase Studio
+# Local AI Dev Studio
 
-This is a NextJS starter in Firebase Studio.
+An AI-powered development environment that lives in your browser. Start a new project with an AI prompt, upload an existing one, or jump straight into the code.
 
-To get started, take a look at src/app/page.tsx.
+This project was bootstrapped with Firebase Studio.
