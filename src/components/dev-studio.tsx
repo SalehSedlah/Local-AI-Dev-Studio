@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useRef } from 'react';
 import { Bot, Code, Eye, FilePlus, Loader, Save, Sparkles, Upload } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
@@ -38,6 +38,7 @@ export default function DevStudio() {
   const [previewKey, setPreviewKey] = useState<number>(0);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const onGenerateCode = () => {
     startTransition(async () => {
@@ -77,10 +78,28 @@ export default function DevStudio() {
   }
   
   const onUploadProject = () => {
-    toast({
-      title: "Project Uploaded!",
-      description: "Your project has been uploaded (simulated).",
-    });
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target?.result as string;
+        setCode(content);
+        setPreviewKey(prev => prev + 1);
+        toast({
+          title: "File Uploaded!",
+          description: `${file.name} has been loaded into the editor.`,
+        });
+      };
+      reader.readAsText(file);
+    }
+    // Reset the input value to allow uploading the same file again
+    if(event.target) {
+      event.target.value = '';
+    }
   };
 
   return (
@@ -101,6 +120,13 @@ export default function DevStudio() {
               <FilePlus />
               New Project
             </Button>
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              onChange={handleFileChange} 
+              className="hidden" 
+              accept=".html,.htm"
+            />
             <Button variant="outline" size="sm" onClick={onUploadProject}>
               <Upload />
               Upload Project
