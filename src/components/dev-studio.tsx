@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useTransition, useRef, useEffect } from 'react';
-import { Bot, Code, Download, Eye, FilePlus, Flame, Laptop, Loader, Save, Sparkles, Upload, PanelLeft, Play, Sun, Moon, GitFork, Star, Bell } from 'lucide-react';
+import { Bot, Code, Download, Eye, FilePlus, Flame, Laptop, Loader, Save, Sparkles, Upload, PanelLeft, Play, Sun, Moon, GitFork, Star, Bell, FolderUp } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
@@ -140,25 +140,39 @@ export default function DevStudio() {
       });
   }
   
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const content = e.target?.result as string;
-        const newFile = { name: file.name, content };
-        const updatedFiles = [...files, newFile];
-        setFiles(updatedFiles);
-        setActiveFile(newFile.name);
-        setCode(content);
-        saveToLocalStorage(updatedFiles, newFile.name);
+  const handleFolderChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const uploadedFiles = event.target.files;
+    if (uploadedFiles && uploadedFiles.length > 0) {
+      const newFiles: FileData[] = [];
+      let filesProcessed = 0;
 
-        toast({
-          title: "File Uploaded!",
-          description: `${file.name} has been loaded into the editor.`,
-        });
-      };
-      reader.readAsText(file);
+      Array.from(uploadedFiles).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const content = e.target?.result as string;
+          // Using file.name which might not include full path, but is simpler for this context.
+          newFiles.push({ name: file.name, content });
+          filesProcessed++;
+
+          if (filesProcessed === uploadedFiles.length) {
+            setFiles(newFiles);
+            const firstFile = newFiles[0];
+            if (firstFile) {
+              setActiveFile(firstFile.name);
+              setCode(firstFile.content);
+              saveToLocalStorage(newFiles, firstFile.name);
+            } else {
+                saveToLocalStorage(newFiles, '');
+            }
+            
+            toast({
+              title: "Folder Uploaded!",
+              description: `${uploadedFiles.length} files have been loaded into the editor.`,
+            });
+          }
+        };
+        reader.readAsText(file);
+      });
     }
     if(event.target) {
       event.target.value = '';
@@ -242,8 +256,8 @@ export default function DevStudio() {
             </Dialog>
             <div className="mt-2">
                 <Button variant="outline" className="w-full bg-gray-800 border-gray-700 hover:bg-gray-700" onClick={() => fileInputRef.current?.click()}>
-                    <Upload className="mr-2" />
-                    Upload File
+                    <FolderUp className="mr-2" />
+                    Upload Folder
                 </Button>
             </div>
             <FileExplorer activeFile={activeFile} onFileClick={handleFileClick} files={files.map(f => f.name)} />
@@ -289,9 +303,10 @@ export default function DevStudio() {
        <input 
           type="file" 
           ref={fileInputRef} 
-          onChange={handleFileChange} 
+          onChange={handleFolderChange} 
           className="hidden" 
-          accept=".html,.htm,.tsx,.jsx,.css,.js"
+          webkitdirectory=""
+          multiple
         />
     </div>
   );
