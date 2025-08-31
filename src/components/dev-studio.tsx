@@ -199,12 +199,8 @@ export default function DevStudio() {
   };
 
   return (
-    <div className="grid grid-cols-[auto_1fr_auto] h-screen bg-[#0d1117] text-gray-300 font-sans">
+    <div className="grid grid-cols-[auto_1fr_auto] h-full bg-[#0d1117] text-gray-300 font-sans">
       <aside className="w-64 flex flex-col border-r border-gray-800 p-2">
-        <div className="flex items-center gap-4 p-2">
-          <Bot className="h-6 w-6 text-purple-400" />
-          <h1 className="text-lg font-semibold text-white">Local Dev Studio</h1>
-        </div>
         <div className="p-2">
            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>

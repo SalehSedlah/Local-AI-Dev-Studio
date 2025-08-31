@@ -1,9 +1,9 @@
-import DevStudio from "@/components/dev-studio";
+import HomePage from "@/components/home-page";
 
 export default function Home() {
   return (
     <main className="flex min-h-screen flex-col">
-      <DevStudio />
+      <HomePage />
     </main>
   );
 }
