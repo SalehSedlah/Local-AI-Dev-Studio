@@ -32,9 +32,8 @@ export default function FileExplorer({ activeFile, onFileClick, files }: FileExp
                   onClick={() => onFileClick(fileName)}
                 >
                   <div className="flex items-center gap-2">
-                      <div className="w-4" />
                       <File className="h-4 w-4 text-gray-500" />
-                      <span className="truncate">{fileName}</span>
+                      <span className="truncate">{fileName.split('/').pop()}</span>
                   </div>
               </Button>
           ))}
