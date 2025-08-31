@@ -2,109 +2,105 @@
 
 import { Folder, File, ChevronRight, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import {
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-} from './ui/sidebar';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 
-interface FileNode {
+interface FileNodeData {
   name: string;
-  children?: FileNode[];
+  type: 'file' | 'folder';
+  children?: FileNodeData[];
 }
 
-const fileTree: FileNode[] = [
+const fileTree: FileNodeData[] = [
   {
     name: 'src',
+    type: 'folder',
     children: [
       {
-        name: 'app',
-        children: [
-          { name: 'globals.css' },
-          { name: 'layout.tsx' },
-          { name: 'page.tsx' },
-        ],
-      },
-      {
         name: 'components',
-        children: [
-          { name: 'dev-studio.tsx' },
-          { name: 'editor.tsx' },
-          { name: 'file-explorer.tsx' },
-        ],
+        type: 'folder',
+        children: [{ name: 'Button.tsx', type: 'file' }],
       },
-      {
-        name: 'ai',
-        children: [
-          { name: 'genkit.ts' },
-        ],
-      }
+      { name: 'App.tsx', type: 'file' },
+      { name: 'App.css', type: 'file' },
+      { name: 'index.html', type: 'file' },
     ],
   },
-  { name: 'package.json' },
-  { name: 'tailwind.config.ts' },
-  { name: 'next.config.ts' },
 ];
 
-function FileNode({ node, level = 0 }: { node: FileNode; level?: number }) {
-  const isDirectory = !!node.children;
-  const [isOpen, setIsOpen] = useState(isDirectory ? level < 1 : false);
+interface FileNodeProps {
+  node: FileNodeData;
+  level?: number;
+  activeFile: string;
+  onFileClick: (name: string) => void;
+}
 
-  if (isDirectory) {
-    return (
-      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <CollapsibleTrigger asChild>
-          <Button variant="ghost" size="sm" className="w-full justify-start px-2 h-8">
-            <div style={{ paddingLeft: `${level * 1}rem` }} className="flex items-center gap-1">
-              {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-              <Folder className="h-4 w-4 text-sky-500" />
-              <span>{node.name}</span>
-            </div>
-          </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className="flex flex-col">
-            {node.children?.map((child) => (
-              <FileNode key={child.name} node={child} level={level + 1} />
-            ))}
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
-    );
-  }
+function FileNode({ node, level = 0, activeFile, onFileClick }: FileNodeProps) {
+  const isDirectory = node.type === 'folder';
+  const [isOpen, setIsOpen] = useState(level < 1);
+
+  const handleClick = () => {
+    if (isDirectory) {
+      setIsOpen(!isOpen);
+    } else {
+      onFileClick(node.name);
+    }
+  };
+
+  const isActive = !isDirectory && activeFile === node.name;
 
   return (
-    <Button variant="ghost" size="sm" className="w-full justify-start px-2 h-8 font-normal">
-      <div style={{ paddingLeft: `${level * 1}rem` }} className="flex items-center gap-1">
-        <div className="w-4" />
-        <File className="h-4 w-4 text-gray-500" />
-        <span>{node.name}</span>
-      </div>
-    </Button>
+    <div>
+      <Button
+        variant="ghost"
+        size="sm"
+        className={cn(
+          "w-full justify-start h-7 px-2 font-normal text-gray-400 hover:bg-gray-800 hover:text-white",
+          isActive && "bg-purple-800/30 text-white"
+        )}
+        onClick={handleClick}
+        style={{ paddingLeft: `${level * 1.25 + 0.5}rem` }}
+      >
+        <div className="flex items-center gap-2">
+          {isDirectory ? (
+            isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />
+          ) : (
+            <div className="w-4" />
+          )}
+          {isDirectory ? (
+            <Folder className={cn("h-4 w-4", isOpen ? "text-purple-400" : "text-gray-500")} />
+          ) : (
+            <File className="h-4 w-4 text-gray-500" />
+          )}
+          <span>{node.name}</span>
+        </div>
+      </Button>
+      {isDirectory && isOpen && (
+        <div>
+          {node.children?.map((child) => (
+            <FileNode key={child.name} node={child} level={level + 1} activeFile={activeFile} onFileClick={onFileClick} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
-export default function FileExplorer() {
+interface FileExplorerProps {
+  activeFile: string;
+  onFileClick: (name: string) => void;
+}
+
+export default function FileExplorer({ activeFile, onFileClick }: FileExplorerProps) {
   return (
-    <>
-      <SidebarHeader />
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Explorer</SidebarGroupLabel>
-          <div className="flex flex-col">
-            {fileTree.map((node) => (
-              <FileNode key={node.name} node={node} />
-            ))}
-          </div>
-        </SidebarGroup>
-      </SidebarContent>
-    </>
+    <div className="flex flex-col gap-2 mt-4">
+        <Input placeholder="Search files..." className="bg-gray-800 border-gray-700 focus:ring-purple-500" />
+      <div className="flex flex-col mt-2">
+        {fileTree.map((node) => (
+          <FileNode key={node.name} node={node} activeFile={activeFile} onFileClick={onFileClick} />
+        ))}
+      </div>
+    </div>
   );
 }
