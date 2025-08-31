@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition, useRef } from 'react';
-import { Bot, Code, Eye, FilePlus, Loader, Save, Sparkles, Upload } from 'lucide-react';
+import { Bot, Code, Download, Eye, FilePlus, Loader, Save, Sparkles, Upload } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
 import { handleGenerateCode } from '@/app/actions';
@@ -101,6 +101,13 @@ export default function DevStudio() {
       event.target.value = '';
     }
   };
+  
+  const onDownloadProject = () => {
+    toast({
+      title: "Project Downloaded!",
+      description: "Your project has been downloaded (simulated).",
+    });
+  };
 
   return (
     <SidebarProvider>
@@ -130,6 +137,10 @@ export default function DevStudio() {
             <Button variant="outline" size="sm" onClick={onUploadFile}>
               <Upload />
               Upload File
+            </Button>
+            <Button variant="outline" size="sm" onClick={onDownloadProject}>
+              <Download />
+              Download Project
             </Button>
             <Button size="sm" onClick={onSaveProject}>
               <Save />
