@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Bot, Code, Eye, FilePlus, Loader, Save, Sparkles } from 'lucide-react';
+import { Bot, Code, Eye, FilePlus, Loader, Save, Sparkles, Upload } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
 import { handleGenerateCode } from '@/app/actions';
@@ -75,6 +75,13 @@ export default function DevStudio() {
       description: "The editor has been reset.",
     });
   }
+  
+  const onUploadProject = () => {
+    toast({
+      title: "Project Uploaded!",
+      description: "Your project has been uploaded (simulated).",
+    });
+  };
 
   return (
     <SidebarProvider>
@@ -93,6 +100,10 @@ export default function DevStudio() {
             <Button variant="outline" size="sm" onClick={onNewProject}>
               <FilePlus />
               New Project
+            </Button>
+            <Button variant="outline" size="sm" onClick={onUploadProject}>
+              <Upload />
+              Upload Project
             </Button>
             <Button size="sm" onClick={onSaveProject}>
               <Save />
