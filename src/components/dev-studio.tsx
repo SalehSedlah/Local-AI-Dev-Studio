@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { SidebarProvider, Sidebar, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 import FileExplorer from './file-explorer';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 const Editor = dynamic(() => import('@/components/editor'), { ssr: false });
 
@@ -35,20 +36,30 @@ const defaultCode = `<!DOCTYPE html>
 export default function DevStudio() {
   const [code, setCode] = useState<string>(defaultCode);
   const [prompt, setPrompt] = useState<string>('');
+  const [newProjectPrompt, setNewProjectPrompt] = useState<string>('');
   const [previewKey, setPreviewKey] = useState<number>(0);
   const [isPending, startTransition] = useTransition();
+  const [isNewProjectFlow, setIsNewProjectFlow] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const onGenerateCode = () => {
+  const onGenerateCode = (generationPrompt: string, isNewProject: boolean = false) => {
+    setIsNewProjectFlow(isNewProject);
     startTransition(async () => {
-      const result = await handleGenerateCode(prompt);
+      const result = await handleGenerateCode(generationPrompt);
       setCode(result);
       toast({
-        title: "Code Generated!",
-        description: "The AI has generated new code in the editor.",
+        title: isNewProject ? "Project Created!" : "Code Generated!",
+        description: isNewProject 
+          ? "The AI has created your new project."
+          : "The AI has updated the code in the editor.",
       });
       setPreviewKey(prev => prev + 1);
+      if (isNewProject) {
+        setIsDialogOpen(false);
+        setNewProjectPrompt('');
+      }
     });
   };
 
@@ -65,16 +76,6 @@ export default function DevStudio() {
         title: "Preview Updated!",
         description: "The preview has been refreshed with the latest code.",
       });
-  }
-
-  const onNewProject = () => {
-    setCode(defaultCode);
-    setPrompt('');
-    setPreviewKey(prev => prev + 1);
-    toast({
-      title: "New Project Started!",
-      description: "The editor has been reset.",
-    });
   }
   
   const onUploadFile = () => {
@@ -123,10 +124,41 @@ export default function DevStudio() {
               <Eye />
               Update Preview
             </Button>
-            <Button variant="outline" size="sm" onClick={onNewProject}>
-              <FilePlus />
-              New Project
-            </Button>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <FilePlus />
+                  New Project
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create a New Project</DialogTitle>
+                  <DialogDescription>
+                    Describe the project you want the AI to create.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <Textarea
+                    id="new-project-prompt"
+                    placeholder="e.g., 'a personal portfolio website with a blog section'"
+                    className="font-code"
+                    rows={5}
+                    value={newProjectPrompt}
+                    onChange={(e) => setNewProjectPrompt(e.target.value)}
+                  />
+                </div>
+                <DialogFooter>
+                  <Button 
+                    onClick={() => onGenerateCode(newProjectPrompt, true)} 
+                    disabled={isPending || !newProjectPrompt}
+                  >
+                    {isPending && isNewProjectFlow ? <Loader className="animate-spin" /> : <Sparkles />}
+                    Create Project
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
             <input 
               type="file" 
               ref={fileInputRef} 
@@ -179,8 +211,8 @@ export default function DevStudio() {
                       onChange={(e) => setPrompt(e.target.value)}
                     />
                   </div>
-                  <Button onClick={onGenerateCode} disabled={isPending || !prompt} className="w-full">
-                    {isPending ? (
+                  <Button onClick={() => onGenerateCode(prompt)} disabled={isPending || !prompt} className="w-full">
+                    {isPending && !isNewProjectFlow ? (
                       <Loader className="animate-spin" />
                     ) : (
                       <Sparkles />
