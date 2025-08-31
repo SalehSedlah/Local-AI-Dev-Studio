@@ -77,7 +77,7 @@ export default function DevStudio() {
     });
   }
   
-  const onUploadProject = () => {
+  const onUploadFile = () => {
     fileInputRef.current?.click();
   };
 
@@ -127,9 +127,9 @@ export default function DevStudio() {
               className="hidden" 
               accept=".html,.htm"
             />
-            <Button variant="outline" size="sm" onClick={onUploadProject}>
+            <Button variant="outline" size="sm" onClick={onUploadFile}>
               <Upload />
-              Upload Project
+              Upload File
             </Button>
             <Button size="sm" onClick={onSaveProject}>
               <Save />
