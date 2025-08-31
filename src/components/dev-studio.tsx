@@ -17,28 +17,21 @@ import { Separator } from './ui/separator';
 
 const Editor = dynamic(() => import('@/components/editor'), { ssr: false });
 
-const defaultCode = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Local Dev Studio</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    .gradient-text {
-      background: -webkit-linear-gradient(45deg, #8A2BE2, #FF00FF);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-  </style>
-</head>
-<body class="bg-gray-900 flex items-center justify-center h-screen text-white">
-  <div class="text-center p-8">
-    <h1 class="text-7xl font-extrabold gradient-text mb-4 animate-pulse">Welcome to Local Dev Studio</h1>
-    <p class="text-2xl text-gray-400">Build amazing apps with AI</p>
-  </div>
-</body>
-</html>`;
+const defaultCode = `import React from 'react';
+
+export default function WelcomeComponent() {
+  return (
+    <div className="flex items-center justify-center h-full bg-gray-900 text-white">
+      <div className="text-center p-8">
+        <h1 className="text-7xl font-extrabold bg-gradient-to-r from-purple-400 to-pink-500 text-transparent bg-clip-text mb-4 animate-pulse">
+          Welcome to Local Dev Studio
+        </h1>
+        <p className="text-2xl text-gray-400">Build amazing apps with AI</p>
+      </div>
+    </div>
+  );
+}
+`;
 
 interface FileData {
   name: string;
@@ -46,7 +39,7 @@ interface FileData {
 }
 
 const initialFiles: FileData[] = [
-    { name: 'index.html', content: defaultCode },
+    { name: 'WelcomeComponent.tsx', content: defaultCode },
     { name: 'styles.css', content: '/* Add your CSS here */' },
     { name: 'app.js', content: '// Add your JavaScript here' },
 ];
@@ -54,7 +47,7 @@ const initialFiles: FileData[] = [
 
 export default function DevStudio() {
   const [files, setFiles] = useState<FileData[]>(initialFiles);
-  const [activeFile, setActiveFile] = useState('index.html');
+  const [activeFile, setActiveFile] = useState('WelcomeComponent.tsx');
   const [code, setCode] = useState<string>(defaultCode);
   const [newProjectPrompt, setNewProjectPrompt] = useState<string>('');
   const [previewKey, setPreviewKey] = useState<number>(0);
@@ -120,11 +113,12 @@ export default function DevStudio() {
   const onGenerateCode = (generationPrompt: string) => {
     startTransition(async () => {
       const result = await handleGenerateCode(generationPrompt);
-      const newFiles = [{ name: 'index.html', content: result }];
+      const newFileName = 'GeneratedComponent.tsx';
+      const newFiles = [{ name: newFileName, content: result }];
       setFiles(newFiles);
-      setActiveFile('index.html');
+      setActiveFile(newFileName);
       setCode(result);
-      saveToLocalStorage(newFiles, 'index.html');
+      saveToLocalStorage(newFiles, newFileName);
       
       toast({
         title: "Project Created!",
@@ -285,5 +279,3 @@ export default function DevStudio() {
     </div>
   );
 }
-
-    

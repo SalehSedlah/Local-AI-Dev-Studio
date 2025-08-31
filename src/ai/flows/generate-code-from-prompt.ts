@@ -4,7 +4,7 @@
  * @fileOverview An AI agent to generate code from a prompt.
  *
  * - generateCodeFromPrompt - A function that handles the code generation process.
- * - GenerateCodeFromPromptInput - The input type for the generateCodeFromPrompt function.
+ * - GenerateCodeFromPromptInput - The input type for the generateCode from prompt function.
  * - GenerateCodeFromPromptOutput - The return type for the generateCodeFromPrompt function.
  */
 
@@ -29,7 +29,13 @@ const prompt = ai.definePrompt({
   name: 'generateCodeFromPromptPrompt',
   input: {schema: GenerateCodeFromPromptInputSchema},
   output: {schema: GenerateCodeFromPromptOutputSchema},
-  prompt: `You are a code generation expert.  You will generate code based on the user's prompt.  Here is the prompt:\n\n{{prompt}}`,
+  prompt: `You are an expert Next.js developer. Generate a single-file React component using TypeScript and Tailwind CSS based on the user's prompt.
+
+Do not include \`<html>\`, \`<body>\`, or any layout-level tags. Only generate the component code itself. Ensure the component is a default export.
+
+Here is the prompt:
+
+{{prompt}}`,
 });
 
 const generateCodeFromPromptFlow = ai.defineFlow(
