@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Bot, Code, Eye, Loader, Save, Sparkles } from 'lucide-react';
+import { Bot, Code, Eye, FilePlus, Loader, Save, Sparkles } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
 import { handleGenerateCode } from '@/app/actions';
@@ -66,6 +66,16 @@ export default function DevStudio() {
       });
   }
 
+  const onNewProject = () => {
+    setCode(defaultCode);
+    setPrompt('');
+    setPreviewKey(prev => prev + 1);
+    toast({
+      title: "New Project Started!",
+      description: "The editor has been reset.",
+    });
+  }
+
   return (
     <SidebarProvider>
       <div className="flex flex-col h-screen bg-muted/40">
@@ -79,6 +89,10 @@ export default function DevStudio() {
              <Button variant="outline" size="sm" onClick={onUpdatePreview}>
               <Eye />
               Update Preview
+            </Button>
+            <Button variant="outline" size="sm" onClick={onNewProject}>
+              <FilePlus />
+              New Project
             </Button>
             <Button size="sm" onClick={onSaveProject}>
               <Save />
