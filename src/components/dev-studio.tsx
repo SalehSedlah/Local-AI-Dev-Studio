@@ -65,12 +65,16 @@ export default function DevStudio() {
 
       if (savedFiles) {
         const parsedFiles: FileData[] = JSON.parse(savedFiles);
-        setFiles(parsedFiles);
-        const activeFileName = savedActiveFile || parsedFiles[0].name;
-        setActiveFile(activeFileName);
-        const activeFileContent = parsedFiles.find(f => f.name === activeFileName)?.content;
-        if (activeFileContent) {
-          setCode(activeFileContent);
+        if (parsedFiles.length > 0) {
+          setFiles(parsedFiles);
+          const activeFileName = savedActiveFile || parsedFiles[0].name;
+          setActiveFile(activeFileName);
+          const activeFileContent = parsedFiles.find(f => f.name === activeFileName)?.content;
+          if (activeFileContent) {
+            setCode(activeFileContent);
+          } else if (parsedFiles.length > 0) {
+             setCode(parsedFiles[0].content);
+          }
         }
       }
     } catch (error) {
@@ -150,8 +154,9 @@ export default function DevStudio() {
         const reader = new FileReader();
         reader.onload = (e) => {
           const content = e.target?.result as string;
-          // Using file.name which might not include full path, but is simpler for this context.
-          newFiles.push({ name: file.name, content });
+          // Use webkitRelativePath if available to get the full path
+          const filePath = (file as any).webkitRelativePath || file.name;
+          newFiles.push({ name: filePath, content });
           filesProcessed++;
 
           if (filesProcessed === uploadedFiles.length) {
@@ -216,7 +221,7 @@ export default function DevStudio() {
            <div className="w-8 h-8 rounded-full bg-gray-700"></div>
         </div>
       </header>
-      <div className="flex flex-1 min-h-0">
+      <div className="flex flex-col h-screen bg-[#0d1117] text-gray-300 font-sans">
         <aside className="w-64 flex flex-col border-r border-gray-800 p-2">
            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
@@ -305,9 +310,13 @@ export default function DevStudio() {
           ref={fileInputRef} 
           onChange={handleFolderChange} 
           className="hidden" 
+          // @ts-ignore
           webkitdirectory=""
+          directory=""
           multiple
         />
     </div>
   );
 }
+
+    
