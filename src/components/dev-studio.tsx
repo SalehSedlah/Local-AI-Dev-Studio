@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useTransition, useRef } from 'react';
+import { useState, useTransition, useRef, useEffect } from 'react';
 import { Bot, Code, Download, Eye, FilePlus, Flame, Laptop, Loader, Save, Sparkles, Upload, PanelLeft, Play, Sun, Moon, GitFork, Star, Bell } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
@@ -39,20 +40,92 @@ const defaultCode = `<!DOCTYPE html>
 </body>
 </html>`;
 
+interface FileData {
+  name: string;
+  content: string;
+}
+
+const initialFiles: FileData[] = [
+    { name: 'index.html', content: defaultCode },
+    { name: 'styles.css', content: '/* Add your CSS here */' },
+    { name: 'app.js', content: '// Add your JavaScript here' },
+];
+
+
 export default function DevStudio() {
+  const [files, setFiles] = useState<FileData[]>(initialFiles);
+  const [activeFile, setActiveFile] = useState('index.html');
   const [code, setCode] = useState<string>(defaultCode);
   const [newProjectPrompt, setNewProjectPrompt] = useState<string>('');
   const [previewKey, setPreviewKey] = useState<number>(0);
   const [isPending, startTransition] = useTransition();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [activeFile, setActiveFile] = useState('App.tsx');
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      const savedFiles = localStorage.getItem('dev-studio-files');
+      const savedActiveFile = localStorage.getItem('dev-studio-activeFile');
+
+      if (savedFiles) {
+        const parsedFiles: FileData[] = JSON.parse(savedFiles);
+        setFiles(parsedFiles);
+        const activeFileName = savedActiveFile || parsedFiles[0].name;
+        setActiveFile(activeFileName);
+        const activeFileContent = parsedFiles.find(f => f.name === activeFileName)?.content;
+        if (activeFileContent) {
+          setCode(activeFileContent);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to load from localStorage", error);
+    }
+  }, []);
+
+  const saveToLocalStorage = (newFiles: FileData[], newActiveFile: string) => {
+     try {
+        localStorage.setItem('dev-studio-files', JSON.stringify(newFiles));
+        localStorage.setItem('dev-studio-activeFile', newActiveFile);
+     } catch (error) {
+       console.error("Failed to save to localStorage", error);
+     }
+  };
+  
+  const handleFileClick = (fileName: string) => {
+    const file = files.find(f => f.name === fileName);
+    if (file) {
+      setActiveFile(fileName);
+      setCode(file.content);
+      saveToLocalStorage(files, fileName);
+    }
+  };
+  
+  const handleCodeChange = (newCode: string) => {
+    setCode(newCode);
+    const updatedFiles = files.map(f =>
+      f.name === activeFile ? { ...f, content: newCode } : f
+    );
+    setFiles(updatedFiles);
+  };
+  
+  const onSaveAll = () => {
+    saveToLocalStorage(files, activeFile);
+    toast({
+      title: "Project Saved!",
+      description: "Your files have been saved to local storage.",
+    });
+  };
 
   const onGenerateCode = (generationPrompt: string) => {
     startTransition(async () => {
       const result = await handleGenerateCode(generationPrompt);
+      const newFiles = [{ name: 'index.html', content: result }];
+      setFiles(newFiles);
+      setActiveFile('index.html');
       setCode(result);
+      saveToLocalStorage(newFiles, 'index.html');
+      
       toast({
         title: "Project Created!",
         description: "The AI has created your new project."
@@ -71,18 +144,19 @@ export default function DevStudio() {
       });
   }
   
-  const onUploadFile = () => {
-    fileInputRef.current?.click();
-  };
-
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       const reader = new FileReader();
       reader.onload = (e) => {
         const content = e.target?.result as string;
+        const newFile = { name: file.name, content };
+        const updatedFiles = [...files, newFile];
+        setFiles(updatedFiles);
+        setActiveFile(newFile.name);
         setCode(content);
-        setPreviewKey(prev => prev + 1);
+        saveToLocalStorage(updatedFiles, newFile.name);
+
         toast({
           title: "File Uploaded!",
           description: `${file.name} has been loaded into the editor.`,
@@ -107,14 +181,11 @@ export default function DevStudio() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-           <Button variant="ghost" size="sm">Save All</Button>
-           <Button className="bg-purple-600 hover:bg-purple-700 text-white"><Play className="h-4 w-4 mr-2" />Run</Button>
+           <Button variant="ghost" size="sm" onClick={onSaveAll}>Save All</Button>
+           <Button className="bg-purple-600 hover:bg-purple-700 text-white" onClick={onUpdatePreview}><Play className="h-4 w-4 mr-2" />Run</Button>
            <Separator orientation="vertical" className="h-6 bg-gray-700" />
-           <Button variant="ghost" size="sm">AI Chat</Button>
-           <Button variant="ghost" size="sm">Preview</Button>
-           <Separator orientation="vertical" className="h-6 bg-gray-700" />
-           <Button variant="ghost" size="sm">Deploy</Button>
-           <Button variant="ghost" size="sm">Sync</Button>
+           <Button variant="ghost" size="sm" onClick={() => toast({ title: 'Coming Soon!', description: 'Deployment feature is under development.' })}>Deploy</Button>
+           <Button variant="ghost" size="sm" onClick={() => toast({ title: 'Coming Soon!', description: 'Sync feature is under development.' })}>Sync</Button>
            <Separator orientation="vertical" className="h-6 bg-gray-700" />
            <Button variant="ghost" size="icon"><Bell className="h-4 w-4" /></Button>
            <div className="w-8 h-8 rounded-full bg-gray-700"></div>
@@ -158,7 +229,13 @@ export default function DevStudio() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-            <FileExplorer activeFile={activeFile} onFileClick={setActiveFile} />
+            <div className="mt-2">
+                <Button variant="outline" className="w-full bg-gray-800 border-gray-700 hover:bg-gray-700" onClick={() => fileInputRef.current?.click()}>
+                    <Upload className="mr-2" />
+                    Upload File
+                </Button>
+            </div>
+            <FileExplorer activeFile={activeFile} onFileClick={handleFileClick} files={files.map(f => f.name)} />
         </aside>
         
         <main className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-px bg-gray-800">
@@ -172,21 +249,23 @@ export default function DevStudio() {
                   </div>
                 </div>
                 <div className="flex-1 relative">
-                  <Editor value={code} onChange={(value) => setCode(value || '')} />
+                  <Editor value={code} onChange={(value) => handleCodeChange(value || '')} />
                 </div>
             </div>
           </div>
           <div className="flex flex-col bg-[#0d1117]">
-             <div className="flex items-center justify-between bg-[#161b22] px-4 py-2 border-b border-gray-800">
-                <CardContent className="w-full h-full p-0">
-                  <iframe
-                    key={previewKey}
-                    srcDoc={code}
-                    title="App Preview"
-                    className="w-full h-full bg-white"
-                    sandbox="allow-scripts allow-same-origin"
-                  />
-                </CardContent>
+             <div className="flex h-full items-center justify-between bg-[#161b22] border-b border-gray-800">
+                <Card className="w-full h-full rounded-none border-0">
+                    <CardContent className="w-full h-full p-0">
+                        <iframe
+                            key={previewKey}
+                            srcDoc={code}
+                            title="App Preview"
+                            className="w-full h-full bg-white"
+                            sandbox="allow-scripts allow-same-origin"
+                        />
+                    </CardContent>
+                </Card>
             </div>
           </div>
         </main>
@@ -201,8 +280,10 @@ export default function DevStudio() {
           ref={fileInputRef} 
           onChange={handleFileChange} 
           className="hidden" 
-          accept=".html,.htm,.tsx,.jsx,.css"
+          accept=".html,.htm,.tsx,.jsx,.css,.js"
         />
     </div>
   );
 }
+
+    
